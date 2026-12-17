@@ -1,0 +1,92 @@
+﻿KFX2 | Autoria completa para Windows x64
+
+Para preparar o karaokê, use um ASS em UTF-8 com os efeitos já aplicados no
+Aegisub e as fontes instaladas no Windows. Extraia a pasta inteira em uma
+área de trabalho com espaço para as duas saídas. Não é preciso ter a VN.
+
+Teste rápido
+
+Abra o PowerShell na pasta que contém converter.py e rode
+
+    python .\converter.py ".\01_ASS_para_KFX\demo.ass" 12000
+
+O exemplo tem 12 segundos. Espere 720 quadros a 60 fps. Os arquivos serão
+saida\demo.kfx e saida\demo.kfx2. A segunda etapa reabre o KFX2 e verifica
+os pixels de todos os quadros contra o KFX1.
+
+Usar com um projeto próprio
+
+    python .\converter.py "D:\karaoke\musica.ass" 265050
+
+O segundo argumento é a duração TOTAL da faixa em milissegundos, incluindo
+a introdução sem letras. 265050 é apenas um exemplo de 4 min 25,050 s.
+O padrão é 60 fps e modo 0, exato em relação aos pixels do KFX1. Para outro
+destino, acrescente --saida "D:\karaoke\nova_saida". A pasta pode ser nova.
+Para outra taxa, use --fps 30, por exemplo. O limite é 60.
+
+Se o intermediário já existir, inclusive se a segunda etapa for interrompida,
+reaproveite o KFX1 completo sem repetir a renderização
+
+    python .\converter.py "D:\karaoke\musica.kfx" --saida ".\nova_saida"
+
+O auxiliar requer Python 3.8 ou mais recente e usa a biblioteca padrão.
+Ele mantém o intermediário e recusa destinos existentes. Os dois programas
+também funcionam diretamente, sem Python. O compactador LZ4 HC é opcional e
+não faz parte deste pacote. A entrada normal do conversor é o KFX1 da V9.
+
+Executar as etapas manualmente sem Python
+
+Escolha nomes novos se já tiver rodado o teste rápido. Na raiz deste pacote,
+rode o primeiro comando. Após o aviso [OK] KFX finalizado, rode o segundo.
+
+    .\01_ASS_para_KFX\renderizar_kfx.exe ".\01_ASS_para_KFX\demo.ass" ".\teste.kfx" 12000 60
+    .\02_KFX_para_KFX2\converter_kfx2.exe ".\teste.kfx" ".\teste.kfx2" 0
+
+O comando opcional abaixo estima o tamanho nos modos 0 a 3 sem criar o KFX2.
+
+    .\02_KFX_para_KFX2\converter_kfx2.exe ".\teste.kfx" -s
+
+Detalhes da primeira etapa
+
+A ferramenta V9 de 32 bits usa EustiaKaraokeCore.dll como ponte para o
+VSFilterMod de 32 bits via CSRI. Deixe as duas DLLs, calibracao.ass e
+renderizar_kfx.exe juntos. VSFilterMod.dll é uma dependência externa em
+formato binário, versão 2.5.2.2, a mesma usada no projeto original. Seu código
+não está incluído. O arquivo SHA256.txt contém os hashes das ferramentas.
+
+Use os eventos Dialogue já aplicados, sem anexos e com as fontes instaladas.
+O conversor não executa templates Lua nem extrai áudio. O ASS pode ser grande.
+A V9 o divide em trechos de aproximadamente 16 MiB. O cabeçalho e os eventos
+ativos simultaneamente, com a margem de um quadro, precisam caber em 64 MiB.
+O índice usa memória proporcional ao número de linhas num processo de 32 bits.
+O perfil de saída usa 1280 × 720, de 10 a 60 fps inteiros, até uma hora e
+até 3,75 GiB por arquivo. Reserve espaço para o KFX1 e o KFX2 juntos.
+Um aviso de alpha na primeira etapa pede comparação visual em fundos claros
+e escuros. O modo 0 da etapa seguinte preserva o resultado já renderizado.
+
+Fontes e recompilação
+
+01_ASS_para_KFX\fonte contém o renderizador V9, o segmentador de arquivos
+ASS, a ponte CSRI, o codec KFX1 e um teste. A ponte original ainda tem duas
+funções auxiliares de rotas do Eustia. O renderizador usa a abertura direta
+de ASS e de trechos, sem consultar essas rotas. Não depende do BGI.
+
+Para recompilar a etapa 1, trabalhe em uma cópia da pasta, pois o build.py
+original escreve o EXE e a ponte DLL na pasta 01_ASS_para_KFX. Requer o
+pacote Python ziglang 0.13.0. O VSFilterMod continua sendo uma dependência.
+
+    python .\01_ASS_para_KFX\fonte\build.py
+
+02_KFX_para_KFX2 contém o conversor de 64 bits, os fontes, o Zstandard,
+a interface de leitura e os testes do kit do formato. Veja LEIA-ME.md e
+FORMATO.md nessa pasta. Para recompilar para Windows de 64 bits com Zig
+
+    python .\02_KFX_para_KFX2\compilar.py --windows x86_64
+
+O compilado será criado em 02_KFX_para_KFX2\build-x86_64. O auxiliar da raiz
+usa o converter_kfx2.exe original na pasta 02_KFX_para_KFX2.
+
+Este é um kit de autoria. Guarde o ASS, as fontes e os dois arquivos de saída
+com o projeto. Para outra engine, a integração da leitura começa em
+02_KFX_para_KFX2\api\kfx2.h. A engine precisa fornecer o tempo e a composição.
+Não distribua este kit como patch do jogo.
